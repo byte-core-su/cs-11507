@@ -65,6 +65,8 @@
     <script src="../../shared/learner-profile.js"></script>
     <script src="../../shared/learning-certificates.js"></script>
     <script src="flowchart-coach-data.js"></script>
+    <link rel="stylesheet" href="scratch-hands-on.css">
+    <script src="scratch-hands-on.js"></script>
     <script src="../../shared/site-shell.js" defer></script>
     <script type="module">
         import { initializeApp, getApp, getApps } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
@@ -154,6 +156,12 @@
         };
 
         // --- 主應用程式組件 ---
+        const HandsOnLab = ({ unitId }) => {
+            const container = React.useRef(null);
+            useEffect(() => window.ScratchHandsOn.mount(container.current, unitId), [unitId]);
+            return <section ref={container} aria-label="動手操作任務" />;
+        };
+
         const ScratchPortal = () => {
             const [selectedUnit, setSelectedUnit] = useState(null);
             const [isVideoPlaying, setIsVideoPlaying] = useState(false);
@@ -247,7 +255,7 @@
                         "複製角色並更動起始位置座標。"
                     ],
                     projectLink: "https://scratch.mit.edu/projects/1311839093",
-                    flowchartSteps: ["綠旗開始，定位賽馬並面朝右方", "角色被點擊後開始移動", "重複 10 次：移動、換造型、碰邊反彈", "重複結束，完成本輪移動"],
+                    flowchartSteps: ["綠旗開始，定位小狗並面朝右方", "角色被點擊後開始移動", "重複 10 次：移動、換造型、碰邊反彈", "重複結束，完成本輪移動"],
                     flowchartMermaid: `flowchart TD
   start([綠旗被點擊]) --> init[定位到 x -190 y -70]
   init --> direction[面朝 90 度]
@@ -541,7 +549,7 @@
                 setFlowSteps(flowchartRecords[requestedUnit.id]?.steps || '');
                 setOrderedFlowSteps(shuffledFlowSteps(requestedUnit));
                 const referenceRead = sessionStorage.getItem(`flowchart-reference-read.v2.${window.SCHOOL_APP.currentTermId}.${requestedUnit.id}`) === 'true';
-                setFlowchartMessage(referenceRead ? '已完成流程圖參考文件閱讀，請將題目改寫為流程步驟。' : '請先閱讀流程圖參考文件，再把題目整理為步驟。');
+                setFlowchartMessage('可直接選擇流程圖練習或查看範例。');
                 setReferenceReads(current => ({ ...current, [requestedUnit.id]: referenceRead }));
                 window.history.replaceState({}, '', 'scratch.html');
             }, []);
@@ -560,8 +568,12 @@
                 setCurrentHintIndex(0); // 重置圖片索引
                 setFlowSteps(flowchartRecords[unit.id]?.steps || '');
                 setOrderedFlowSteps(shuffledFlowSteps(unit));
-                setFlowchartMessage(flowchartRecords[unit.id]?.exportedAt ? '已完成此單元的流程圖 Markdown。' : '請先閱讀流程圖參考文件，再把題目整理為步驟。');
+                setFlowchartMessage(flowchartRecords[unit.id]?.exportedAt ? '已完成此單元的流程圖 Markdown。' : '可直接選擇流程圖練習或查看範例。');
                 setReferenceModalOpen(false);
+                setGoalCheckModalOpen(false);
+                setCoachModalOpen(false);
+                setMermaidModalOpen(false);
+                setGeneratedMermaidCode('');
                 window.scrollTo(0, 0);
             };
 
@@ -630,10 +642,10 @@
                 questionStartedAt: Date.now()
             }));
             const openGoalCheck = () => {
-                if (!selectedUnit || !referenceReads[selectedUnit.id]) return;
+                if (!selectedUnit) return;
                 setGoalQuestionIndex(0);
                 setGoalQuestions(shuffledGoalQuestions(selectedUnit));
-                setGoalCheckFeedback('先完成三題「本單元學習重點確認」，全對後才會開放流程圖教練。');
+                setGoalCheckFeedback('完成三題「本單元學習重點確認」，檢查自己是否理解程式概念。');
                 setGoalCheckModalOpen(true);
             };
             const answerGoalCheck = async answerIndex => {
@@ -673,11 +685,11 @@
                 window.saveFlowchartProgress(selectedUnit.id, record).then(records => {
                     setFlowchartRecords(records);
                     setGoalCheckModalOpen(false);
-                    setFlowchartMessage('✓ 已完成本單元學習重點確認，現在可以開啟流程圖教練。');
+                    setFlowchartMessage('✓ 已完成本單元學習重點確認。');
                 }).catch(error => console.error(error));
             };
             const openFlowchartCoach = () => {
-                if (!selectedUnit || !referenceReads[selectedUnit.id] || !goalCheckPassed(selectedUnit)) return;
+                if (!selectedUnit) return;
                 setCoachRound(0);
                 setCoachChoices([]);
                 setCoachFeedback(`教練：我們會走完四個不同的流程決策。每一個選擇都會保留在你的流程圖裡。`);
@@ -890,10 +902,10 @@
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                                     {units.map((unit) => (
-                                        <div 
+                                        <button type="button"
                                             key={unit.id}
                                             onClick={() => handleUnitClick(unit)}
-                                            className={`bg-white rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden border-t-4 ${unit.color} group transform hover:-translate-y-1 relative`}
+                                            className={`text-left bg-white rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden border-t-4 ${unit.color} group transform hover:-translate-y-1 relative`}
                                         >
                                             <div className="p-6">
                                                 <div className="flex justify-between items-start mb-4">
@@ -908,13 +920,13 @@
                                                     {unit.title}
                                                 </h3>
                                                 <p className="text-sm text-slate-500 mb-4 line-clamp-2">{unit.subtitle}</p>
-                                                <span className={`inline-flex rounded-full px-2 py-1 text-xs font-bold ${flowchartRecords[unit.id]?.exportedAt ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{flowchartRecords[unit.id]?.exportedAt ? '✓ 流程圖已完成' : '先閱讀與建立流程圖'}</span>
+                                                <span className={`inline-flex rounded-full px-2 py-1 text-xs font-bold ${flowchartRecords[unit.id]?.exportedAt ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}`}>{flowchartRecords[unit.id]?.exportedAt ? '✓ 流程圖已完成' : '可直接開始'}</span>
                                                 <div className="flex items-center text-orange-500 text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity absolute bottom-6 right-6">
                                                     <span>開始學習</span>
                                                     <Icons.ChevronRight className="w-4 h-4 ml-1" />
                                                 </div>
                                             </div>
-                                        </div>
+                                        </button>
                                     ))}
                                 </div>
                             </div>
@@ -930,6 +942,12 @@
                                     </div>
                                     <span className="font-medium">返回課程列表</span>
                                 </button>
+                                <label className="mb-4 flex flex-wrap items-center gap-2 text-sm font-bold text-slate-600">
+                                    切換單元
+                                    <select aria-label="切換單元" value={selectedUnit.id} onChange={event => handleUnitClick(units.find(unit => unit.id === Number(event.target.value)))} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800">
+                                        {units.map(unit => <option key={unit.id} value={unit.id}>{unit.title}</option>)}
+                                    </select>
+                                </label>
 
                                 <div className="bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100">
                                     {/* Banner Area */}
@@ -973,6 +991,8 @@
                                                     </ul>
                                                 </div>
                                             </section>
+
+                                            <HandsOnLab key={selectedUnit.id} unitId={selectedUnit.id} />
 
                                             {/* 嵌入影片區域 */}
                                             <div className="space-y-2">
@@ -1040,15 +1060,15 @@
                                         {/* 右側：行動呼籲連結 */}
                                         <div className="lg:col-span-1 space-y-6">
                                             <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 shadow-sm">
-                                                <div className="flex items-center gap-3"><div className="rounded-lg bg-emerald-100 p-2 text-xl">🗺️</div><div><p className="text-xs font-black tracking-[.16em] text-emerald-700">STEP 1 · FLOWCHART</p><h3 className="font-black text-slate-800">先完成流程圖任務</h3></div></div>
-                                                <p className="mt-4 text-sm leading-6 text-slate-600">依序完成流程圖步驟；最後直接顯示 Mermaid code，即代表本單元流程圖通關。</p>
+                                                <div className="flex items-center gap-3"><div className="rounded-lg bg-emerald-100 p-2 text-xl">🗺️</div><div><p className="text-xs font-black tracking-[.16em] text-emerald-700">FLOWCHART</p><h3 className="font-black text-slate-800">流程圖任務與參考</h3></div></div>
+                                                <p className="mt-4 text-sm leading-6 text-slate-600">可自由選擇閱讀、觀念確認、流程圖教練及範例。通過教練檢核後，可儲存本次流程圖成果。</p>
                                                 <div className="mt-4 grid gap-2">
                                                     <button type="button" onClick={() => setReferenceModalOpen(true)} className="flex items-center justify-between rounded-xl border border-emerald-300 bg-white px-4 py-3 text-left text-sm font-black text-emerald-700 hover:bg-emerald-100"><span>1．閱讀流程圖參考文件</span><span>→</span></button>
-                                                    <button type="button" disabled={!referenceReads[selectedUnit.id]} onClick={openGoalCheck} className={`flex items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-black ${referenceReads[selectedUnit.id] ? 'border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-100' : 'cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-400'}`}><span>2．本單元學習重點確認</span><span>{referenceReads[selectedUnit.id] ? '→' : '🔒'}</span></button>
-                                                    <button type="button" disabled={!goalCheckPassed(selectedUnit)} onClick={openFlowchartCoach} className={`flex items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-black ${goalCheckPassed(selectedUnit) ? 'border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-100' : 'cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-400'}`}><span>3．流程圖教練對話引導</span><span>{goalCheckPassed(selectedUnit) ? '→' : '🔒'}</span></button>
-                                                    <button type="button" disabled={!coachPassed(selectedUnit)} onClick={() => { setGeneratedMermaidCode(flowchartRecords[selectedUnit.id]?.exportedAt ? (selectedUnit.flowchartMermaid || '') : ''); setMermaidModalOpen(true); }} className={`flex items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-black ${coachPassed(selectedUnit) ? 'border border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700' : 'cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-400'}`}><span>4．顯示 Mermaid code</span><span>{coachPassed(selectedUnit) ? '→' : '🔒'}</span></button>
+                                                    <button type="button" onClick={openGoalCheck} className="flex items-center justify-between rounded-xl border border-emerald-300 bg-white px-4 py-3 text-left text-sm font-black text-emerald-700 hover:bg-emerald-100"><span>2．本單元學習重點確認</span><span>{goalCheckPassed(selectedUnit) ? '✓' : '→'}</span></button>
+                                                    <button type="button" onClick={openFlowchartCoach} className="flex items-center justify-between rounded-xl border border-emerald-300 bg-white px-4 py-3 text-left text-sm font-black text-emerald-700 hover:bg-emerald-100"><span>3．流程圖教練對話引導</span><span>{coachPassed(selectedUnit) ? '✓' : '→'}</span></button>
+                                                    <button type="button" onClick={() => { setGeneratedMermaidCode(''); setMermaidModalOpen(true); }} className="flex items-center justify-between rounded-xl border border-emerald-600 bg-emerald-600 px-4 py-3 text-left text-sm font-black text-white hover:bg-emerald-700"><span>4．查看 Mermaid code</span><span>→</span></button>
                                                 </div>
-                                                <p className={`mt-3 text-xs font-bold ${flowchartRecords[selectedUnit.id]?.exportedAt ? 'text-emerald-700' : 'text-slate-500'}`}>{!referenceReads[selectedUnit.id] ? '請先完成 30 秒流程圖參考文件閱讀。' : (!goalCheckPassed(selectedUnit) ? (flowchartMessage || '下一步：完成本單元學習重點確認。') : (flowchartMessage || (flowchartRecords[selectedUnit.id]?.exportedAt ? '✓ 已完成流程圖任務' : '下一步：開啟流程圖教練。')))}</p>
+                                                <p className={`mt-3 text-xs font-bold ${flowchartRecords[selectedUnit.id]?.exportedAt ? 'text-emerald-700' : 'text-slate-500'}`}>{flowchartRecords[selectedUnit.id]?.exportedAt ? '✓ 已完成流程圖任務' : flowchartMessage}</p>
                                             </section>
                                             
                                             {/* 1. 原始程式連結 */}
@@ -1066,56 +1086,22 @@
                                                     href={selectedUnit.projectLink} 
                                                     target="_blank" 
                                                     rel="noopener noreferrer"
-                                                    className={`block w-full text-center bg-blue-600 text-white font-bold py-3 px-4 rounded-lg transition-colors shadow-sm ${flowchartRecords[selectedUnit.id]?.exportedAt ? 'hover:bg-blue-700 active:transform active:scale-95' : 'pointer-events-none opacity-40'}`}
+                                                    className="block w-full text-center bg-blue-600 text-white font-bold py-3 px-4 rounded-lg transition-colors shadow-sm hover:bg-blue-700 active:scale-95"
                                                 >
                                                     開啟原始程式專案
                                                 </a>
                                             </div>
 
-                                            {/* 2. 解題提示 - 需先通關測驗 */}
-                                            <div className="bg-white rounded-xl p-6 border border-green-100 shadow-sm hover:shadow-md transition-shadow">
-                                                <div className="flex items-center mb-3">
-                                                    <div className="p-2 bg-green-100 rounded-lg mr-3">
-                                                         <Icons.Brain className="w-5 h-5 text-green-600" />
-                                                    </div>
-                                                    <h3 className="font-bold text-slate-800">解題提示挑戰</h3>
+                                            <div className="bg-white rounded-xl p-6 border border-green-100 shadow-sm">
+                                                <h3 className="font-bold text-slate-800 mb-3">積木範例與觀念練習</h3>
+                                                <p className="text-sm text-slate-500 mb-4">可直接查看所有範例積木，並自由選擇觀念測驗。</p>
+                                                <div className="grid gap-2 mb-3">
+                                                    {selectedUnit.uploadLinks.map((url, index) => <button type="button" key={url} onClick={() => { setCurrentHintIndex(index); setIsImageModalOpen(true); }} className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-left hover:border-green-400">
+                                                        <img src={url} alt={`積木範例 ${index + 1}`} className="w-full h-28 object-contain bg-white rounded" />
+                                                        <span className="block mt-2 text-sm font-bold text-green-700">查看積木範例 {index + 1}</span>
+                                                    </button>)}
                                                 </div>
-                                                <p className="text-sm text-slate-500 mb-4">
-                                                    想查看提示圖嗎？請先連續答對 {Math.min(selectedUnit.quizBank.length, selectedUnit.uploadLinks.length + 1)} 題關於本單元的觀念測驗！
-                                                </p>
-                                                
-                                                {/* 挑戰按鈕/縮圖區 */}
-                                                <div 
-                                                    className="w-full h-48 bg-slate-100 rounded-lg overflow-hidden cursor-pointer relative group border border-slate-200"
-                                                    onClick={startQuiz}
-                                                >
-                                                    {/* 模糊處理的圖片，代表鎖定，永遠顯示第一張 */}
-                                                    <img 
-                                                        src={selectedUnit.uploadLinks[0]}
-                                                        alt="解題提示(鎖定)" 
-                                                        className="w-full h-full object-cover blur-sm opacity-60 no-copy"
-                                                        draggable="false"
-                                                        onContextMenu={(e) => e.preventDefault()}
-                                                    />
-                                                    
-                                                    {/* 鎖定/挑戰 遮罩 */}
-                                                    <div className="absolute inset-0 bg-black/10 group-hover:bg-black/30 transition-colors flex flex-col items-center justify-center text-center p-4">
-                                                        <div className="bg-green-600 text-white p-3 rounded-full shadow-lg mb-2 transform group-hover:scale-110 transition-transform duration-300">
-                                                            <Icons.Brain className="w-6 h-6" />
-                                                        </div>
-                                                        <span className="bg-white/90 text-green-800 text-sm font-bold px-3 py-1 rounded shadow-sm">
-                                                            點擊開始測驗 ({Math.min(selectedUnit.quizBank.length, selectedUnit.uploadLinks.length + 1)}題)
-                                                        </span>
-                                                    </div>
-                                                    
-                                                    {/* 多張圖片標示 */}
-                                                    {selectedUnit.uploadLinks.length > 1 && (
-                                                        <div className="absolute top-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-md flex items-center backdrop-blur-sm">
-                                                            <Icons.Images className="w-3 h-3 mr-1" />
-                                                            <span>共 {selectedUnit.uploadLinks.length} 張</span>
-                                                        </div>
-                                                    )}
-                                                </div>
+                                                <button type="button" onClick={startQuiz} className="w-full rounded-lg bg-green-600 py-3 text-sm font-bold text-white hover:bg-green-700">開始觀念測驗</button>
                                             </div>
 
                                             {/* 提示卡片 */}
@@ -1160,9 +1146,9 @@
                                 <section className="w-full max-w-xl overflow-hidden rounded-3xl bg-white shadow-2xl">
                                     <header className="flex items-center justify-between bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-5 text-white"><div><p className="text-xs font-black tracking-[.18em] text-emerald-100">FLOWCHART COACH</p><h2 className="mt-1 text-xl font-black">流程圖教練</h2></div><button type="button" onClick={() => setCoachModalOpen(false)} className="rounded-xl bg-white/15 p-2 hover:bg-white/25" aria-label="關閉"><Icons.X className="h-6 w-6" /></button></header>
                                     <div className="p-6">
-                                        {coachRound < 4 ? <><p className="text-xs font-black tracking-[.14em] text-emerald-700">決策 {coachRound + 1} / 4</p><div className="mt-3 rounded-2xl bg-emerald-50 p-4 text-sm font-bold leading-7 text-emerald-900"><span className="mr-2">🧭</span>{coachBlueprint(selectedUnit)[coachRound].prompt}</div><p className="mt-3 text-xs font-bold text-slate-500">三個方案都能執行，但會改變程式結果與得分；請判斷它在流程圖中屬於哪一種概念。</p><div className="mt-3 rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-xs font-bold leading-6 text-indigo-800">📘 {coachBlueprint(selectedUnit)[coachRound].reference}</div><div className="mt-4 grid gap-2">{coachBlueprint(selectedUnit)[coachRound].options.map(option => <button key={option.route} type="button" onClick={() => answerCoach(option)} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-bold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50"><span className="block text-xs font-black text-emerald-600">{option.route}</span><span className="mt-1 block">{option.label}</span></button>)}</div></> : <div className={`rounded-3xl border-2 p-6 text-center ${Number(coachResultFor(selectedUnit)?.score) >= 85 ? 'border-amber-300 bg-gradient-to-br from-amber-50 to-emerald-50' : 'border-slate-200 bg-slate-50'}`}><p className="text-xs font-black tracking-[.2em] text-amber-700">{Number(coachResultFor(selectedUnit)?.score) >= 85 ? 'FLOWCHART PASS CERTIFICATE' : 'FLOWCHART COACH RESULT'}</p><div className="mx-auto mt-4 grid h-24 w-24 place-items-center rounded-full border-4 border-amber-300 bg-white text-3xl font-black text-amber-600 shadow-sm">{coachResultFor(selectedUnit)?.score}</div><h3 className="mt-4 text-2xl font-black text-slate-800">{Number(coachResultFor(selectedUnit)?.score) >= 85 ? '流程圖教練通關證明' : '本次流程圖教練結果'}</h3><p className="mt-2 text-sm font-bold text-slate-600">{Number(coachResultFor(selectedUnit)?.score) >= 85 ? '達到 85 分通關標準，已取得依程式碼產生 Mermaid 的資格。' : '未達 85 分通關標準；再次闖關可依新路線刷新分數。'}</p><p className="mt-3 text-xs font-bold text-slate-500">完成時間：{coachResultFor(selectedUnit)?.completedAt ? new Date(coachResultFor(selectedUnit).completedAt).toLocaleString('zh-TW') : '—'}</p></div>}
+                                        {coachRound < 4 ? <><p className="text-xs font-black tracking-[.14em] text-emerald-700">決策 {coachRound + 1} / 4</p><div className="mt-3 rounded-2xl bg-emerald-50 p-4 text-sm font-bold leading-7 text-emerald-900"><span className="mr-2">🧭</span>{coachBlueprint(selectedUnit)[coachRound].prompt}</div><p className="mt-3 text-xs font-bold text-slate-500">三個方案都能執行，但會改變程式結果與得分；請判斷它在流程圖中屬於哪一種概念。</p><div className="mt-3 rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-xs font-bold leading-6 text-indigo-800">📘 {coachBlueprint(selectedUnit)[coachRound].reference}</div><div className="mt-4 grid gap-2">{coachBlueprint(selectedUnit)[coachRound].options.map(option => <button key={option.route} type="button" onClick={() => answerCoach(option)} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-bold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50"><span className="block text-xs font-black text-emerald-600">{option.route}</span><span className="mt-1 block">{option.label}</span></button>)}</div></> : <div className={`rounded-3xl border-2 p-6 text-center ${Number(coachResultFor(selectedUnit)?.score) >= 85 ? 'border-amber-300 bg-gradient-to-br from-amber-50 to-emerald-50' : 'border-slate-200 bg-slate-50'}`}><p className="text-xs font-black tracking-[.2em] text-amber-700">{Number(coachResultFor(selectedUnit)?.score) >= 85 ? 'FLOWCHART PASS CERTIFICATE' : 'FLOWCHART COACH RESULT'}</p><div className="mx-auto mt-4 grid h-24 w-24 place-items-center rounded-full border-4 border-amber-300 bg-white text-3xl font-black text-amber-600 shadow-sm">{coachResultFor(selectedUnit)?.score}</div><h3 className="mt-4 text-2xl font-black text-slate-800">{Number(coachResultFor(selectedUnit)?.score) >= 85 ? '流程圖教練通關證明' : '本次流程圖教練結果'}</h3><p className="mt-2 text-sm font-bold text-slate-600">{Number(coachResultFor(selectedUnit)?.score) >= 85 ? '達到 85 分通關標準，可儲存本次流程圖成果。' : '未達 85 分通關標準；再次闖關可依新路線刷新分數。'}</p><p className="mt-3 text-xs font-bold text-slate-500">完成時間：{coachResultFor(selectedUnit)?.completedAt ? new Date(coachResultFor(selectedUnit).completedAt).toLocaleString('zh-TW') : '—'}</p></div>}
                                         <p className={`mt-4 rounded-xl p-3 text-sm font-bold ${coachFeedback.includes('得分') || coachFeedback.includes('標準') || coachFeedback.includes('修正') ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>{coachFeedback}</p>
-                                        <div className="mt-5 flex flex-wrap justify-end gap-3"><button type="button" onClick={() => setCoachModalOpen(false)} className="rounded-xl px-4 py-3 text-sm font-bold text-slate-600 hover:bg-slate-100">稍後再說</button>{coachRound >= 4 && <button type="button" onClick={openFlowchartCoach} className="rounded-xl border border-emerald-300 bg-white px-5 py-3 text-sm font-black text-emerald-700 hover:bg-emerald-50">再次闖關，刷新分數</button>}{coachRound >= 4 && Number(coachResultFor(selectedUnit)?.score) >= 85 && <button type="button" onClick={() => { setGeneratedMermaidCode(''); setCoachModalOpen(false); setMermaidModalOpen(true); }} className="rounded-xl bg-emerald-600 px-5 py-3 text-sm font-black text-white hover:bg-emerald-700">前往顯示 Mermaid code →</button>}</div>
+                                        <div className="mt-5 flex flex-wrap justify-end gap-3"><button type="button" onClick={() => setCoachModalOpen(false)} className="rounded-xl px-4 py-3 text-sm font-bold text-slate-600 hover:bg-slate-100">稍後再說</button>{coachRound >= 4 && <button type="button" onClick={openFlowchartCoach} className="rounded-xl border border-emerald-300 bg-white px-5 py-3 text-sm font-black text-emerald-700 hover:bg-emerald-50">再次闖關，刷新分數</button>}{coachRound >= 4 && Number(coachResultFor(selectedUnit)?.score) >= 85 && <button type="button" onClick={() => { setGeneratedMermaidCode(''); setCoachModalOpen(false); setMermaidModalOpen(true); }} className="rounded-xl bg-emerald-600 px-5 py-3 text-sm font-black text-white hover:bg-emerald-700">查看並儲存流程圖成果 →</button>}</div>
                                     </div>
                                 </section>
                             </div>
@@ -1172,7 +1158,7 @@
                             <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
                                 <section className="w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl">
                                     <header className="flex items-center justify-between bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-5 text-white"><div><p className="text-xs font-black tracking-[.18em] text-indigo-100">STEP 4 · MERMAID</p><h2 className="mt-1 text-xl font-black">顯示 Mermaid code</h2></div><button type="button" onClick={() => setMermaidModalOpen(false)} className="rounded-xl bg-white/15 p-2 hover:bg-white/25" aria-label="關閉"><Icons.X className="h-6 w-6" /></button></header>
-                                    <div className="p-6"><p className="text-sm leading-7 text-slate-600">教練已確認你對本關程式結構的理解。程式碼會直接顯示在下方；可複製後貼到 Mermaid AI，不會下載檔案。</p>{(generatedMermaidCode || flowchartRecords[selectedUnit.id]?.exportedAt) ? <><pre className="mt-4 max-h-64 overflow-auto rounded-2xl bg-slate-950 p-4 text-xs font-bold leading-6 text-emerald-200">{generatedMermaidCode || selectedUnit.flowchartMermaid}</pre><button type="button" onClick={copyMermaidCode} className="mt-3 w-full rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-3 text-sm font-black text-indigo-700 hover:bg-indigo-100">複製 Mermaid code</button><a href="https://mermaid.ai/web/" target="_blank" rel="noopener noreferrer" className="mt-3 block w-full rounded-xl border border-indigo-200 bg-white px-5 py-3 text-center text-sm font-black text-indigo-700 hover:bg-indigo-50">開啟 Mermaid AI，貼上程式碼 ↗</a></> : <button type="button" disabled={generatingMermaid} onClick={generateMermaidCode} className={`mt-5 w-full rounded-xl px-5 py-4 text-sm font-black text-white shadow-lg ${generatingMermaid ? 'cursor-wait bg-indigo-400' : 'bg-indigo-600 hover:bg-indigo-700'}`}>{generatingMermaid ? '正在整理 Mermaid code…' : '顯示 Mermaid code 並完成通關'}</button>}<button type="button" onClick={() => setMermaidModalOpen(false)} className="mt-4 w-full rounded-xl px-4 py-3 text-sm font-bold text-slate-600 hover:bg-slate-100">返回課程</button></div>
+                                    <div className="p-6"><p className="text-sm leading-7 text-slate-600">可直接閱讀及複製本單元的流程圖範例。完成流程圖教練並達到 85 分後，可儲存自己的成果紀錄。</p><pre className="mt-4 max-h-64 overflow-auto rounded-2xl bg-slate-950 p-4 text-xs font-bold leading-6 text-emerald-200">{generatedMermaidCode || selectedUnit.flowchartMermaid}</pre><button type="button" onClick={copyMermaidCode} className="mt-3 w-full rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-3 text-sm font-black text-indigo-700 hover:bg-indigo-100">複製 Mermaid code</button><a href="https://mermaid.ai/web/" target="_blank" rel="noopener noreferrer" className="mt-3 block w-full rounded-xl border border-indigo-200 bg-white px-5 py-3 text-center text-sm font-black text-indigo-700 hover:bg-indigo-50">開啟 Mermaid AI，貼上程式碼 ↗</a>{Number(coachResultFor(selectedUnit)?.score) >= 85 && <button type="button" disabled={generatingMermaid} onClick={generateMermaidCode} className="mt-3 w-full rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white">{generatingMermaid ? '儲存中…' : '儲存本次流程圖成果'}</button>}<button type="button" onClick={() => setMermaidModalOpen(false)} className="mt-4 w-full rounded-xl px-4 py-3 text-sm font-bold text-slate-600 hover:bg-slate-100">返回課程</button></div>
                                 </section>
                             </div>
                         )}
@@ -1196,7 +1182,7 @@
                                                 <Icons.X className="w-10 h-10" />
                                             </div>
                                             <h3 className="text-2xl font-bold text-slate-800 mb-2">哎呀，答錯了！</h3>
-                                            <p className="text-slate-600 mb-6">必須連續答對 {currentQuizQuestions.length} 題才能解鎖提示喔。</p>
+                                            <p className="text-slate-600 mb-6">可重新挑戰，檢查是否理解本單元的觀念。</p>
                                             <button 
                                                 onClick={retryQuiz}
                                                 className="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-8 rounded-full transition-colors shadow-lg active:transform active:scale-95"
@@ -1209,7 +1195,7 @@
                                         <div className="animate-fade-in">
                                             <div className="flex items-center justify-between mb-6">
                                                 <span className="text-xs font-bold text-blue-600 bg-blue-100 px-2 py-1 rounded-full uppercase tracking-wide">
-                                                    解鎖挑戰
+                                                    觀念挑戰
                                                 </span>
                                                 <span className="text-sm font-medium text-slate-400">
                                                     問題 {currentQuestionIndex + 1} / {currentQuizQuestions.length}
@@ -1243,7 +1229,7 @@
                                             
                                             {quizFeedback === 'correct' && (
                                                 <div className="mt-4 text-center text-green-600 font-bold animate-fade-in">
-                                                    答對了！{currentQuestionIndex < currentQuizQuestions.length - 1 ? "下一題..." : "正在解鎖..."}
+                                                    答對了！{currentQuestionIndex < currentQuizQuestions.length - 1 ? "下一題..." : "挑戰完成！"}
                                                 </div>
                                             )}
                                         </div>
@@ -1311,7 +1297,7 @@
                                     )}
                                     
                                     <p className="text-white/80 mt-4 text-sm font-medium md:block hidden">
-                                        恭喜通關！{selectedUnit.uploadLinks.length > 1 ? "點擊左右箭頭切換圖片，" : ""}點擊背景或關閉按鈕以返回
+                                        積木範例 · {selectedUnit.uploadLinks.length > 1 ? "點擊左右箭頭切換圖片，" : ""}點擊背景或關閉按鈕以返回
                                     </p>
                                 </div>
                             </div>

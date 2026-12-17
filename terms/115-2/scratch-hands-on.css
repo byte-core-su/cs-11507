@@ -1,0 +1,40 @@
+.scratch-lab-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+.scratch-lab-title h3 { font-size: 1.3rem; font-weight: 800; color: #1e293b; }
+.scratch-lab-count { padding: .25rem .75rem; border-radius: 99px; background: #e0e7ff; color: #3730a3; font-size: .875rem; font-weight: 800; }
+.scratch-lab-note { margin: .6rem 0 1rem; color: #475569; font-size: .95rem; }
+.scratch-task-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.scratch-task { border: 2px solid #cbd5e1; border-radius: 1.1rem; padding: 1rem; background: #fff; min-width: 0; }
+.scratch-task[data-state="holding"] { border-color: #f59e0b; }
+.scratch-task[data-state="done"] { border-color: #10b981; background: #f0fdf4; }
+.scratch-task-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; }
+.scratch-task-header h4 { font-size: 1.05rem; font-weight: 800; color: #1e293b; }
+.scratch-task-status { background: #f1f5f9; color: #475569; border-radius: 99px; padding: .35rem .7rem; font-weight: 800; font-size: .8rem; white-space: nowrap; }
+[data-state="holding"] .scratch-task-status { background: #fef3c7; color: #92400e; }
+[data-state="done"] .scratch-task-status { background: #d1fae5; color: #065f46; }
+.scratch-task-instruction { margin-top: .65rem; color: #334155; line-height: 1.6; }
+.scratch-task-goal { margin: .5rem 0 .85rem; padding: .65rem .8rem; border-radius: .65rem; background: #fffbeb; font-weight: 700; color: #92400e; line-height: 1.5; }
+.scratch-stage { position: relative; height: 150px; overflow: hidden; border: 1px solid #cbd5e1; border-radius: .8rem; isolation: isolate; }
+.scratch-stage--grass { background: linear-gradient(#dbeafe 0 70%, #86efac 70%); }
+.scratch-stage--water { background: linear-gradient(#e0f2fe, #7dd3fc); }
+.scratch-stage--track { background: repeating-linear-gradient(to bottom, #eee5d8 0 32px, #fff7ed 32px 34px); }
+.scratch-stage--night { background: linear-gradient(130deg, #c7d2fe, #e0e7ff); }
+.scratch-stage--ice { background: linear-gradient(#e0f2fe, #f8fafc); }
+.scratch-sprite { position: absolute; display: flex; align-items: center; flex-direction: column; transform: translate(-50%, -50%); white-space: nowrap; z-index: 1; }
+.scratch-sprite-icon { display: block; font-size: 2.2rem; line-height: 1.1; }
+.scratch-sprite small { color: #1e293b; font-size: .72rem; background: #ffffffd9; border-radius: .35rem; font-weight: 800; padding: .1rem .3rem; }
+.scratch-sprite.is-ghost { opacity: .45; }
+.scratch-sprite.is-selected .scratch-sprite-icon { outline: 3px solid #f97316; outline-offset: 4px; border-radius: .4rem; }
+.scratch-finish { position: absolute; right: 6%; top: 0; height: 100%; width: 2px; border-left: 3px dashed #f97316; color: #9a3412; font-size: .7rem; font-weight: 800; }
+.scratch-task-output { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+.scratch-metric { min-width: 5rem; flex: 1 1 100px; padding: .5rem .65rem; border: 1px solid #e2e8f0; border-radius: .65rem; background: #f8fafc; overflow-wrap: anywhere; }
+.scratch-metric dt { color: #64748b; font-size: .77rem; }
+.scratch-metric dd { font-size: 1.1rem; line-height: 1.35; color: #1e40af; font-weight: 800; font-variant-numeric: tabular-nums; }
+.scratch-task-controls { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; }
+.scratch-control-range { flex: 1 1 180px; padding: .65rem .8rem; border: 1px solid #cbd5e1; border-radius: .65rem; background: white; }
+.scratch-control-caption { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-weight: 700; color: #334155; }
+.scratch-control-value { font-size: 1.15rem; color: #1d4ed8; font-variant-numeric: tabular-nums; }
+.scratch-control-range input { width: 100%; min-height: 2.25rem; accent-color: #2563eb; cursor: pointer; touch-action: pan-y; }
+.scratch-control-button { flex: 1 1 auto; border-radius: .65rem; min-height: 44px; padding: .6rem 1rem; background: #1d4ed8; color: #fff; font-weight: 800; }
+.scratch-control-button:hover { background: #1e40af; }
+.scratch-task-reset { margin-top: .85rem; min-height: 40px; padding: .3rem .65rem; color: #475569; font-weight: 700; text-decoration: underline; }
+.scratch-control-button:focus-visible, .scratch-task-reset:focus-visible, .scratch-control-range input:focus-visible { outline: 3px solid #ea580c; outline-offset: 3px; }
