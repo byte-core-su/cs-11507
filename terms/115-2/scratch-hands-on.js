@@ -127,6 +127,91 @@
         ]
     };
 
+    // Additional experiments correspond to the original lesson's key blocks.
+    const motionResult = s => [['x 座標', s.x], ['造型', s.costume ? '第 2 個' : '第 1 個'], ['輪數', s.steps]];
+    const twoRoleScene = (icon, theme) => s => ({ theme, sprites: [sprite(icon, stageX(-190), stageY(-70), { label: '原角色' }), ...(s.copied ? [sprite(icon, stageX(-190), stageY(s.y), { label: '複製角色' })] : [])] });
+    const addedTasks = {
+        1: [
+            task('移動與造型切換比較', '先按「只移動」一次，再按「移動並換造型」一次，比較角色造型。', 'x 由 −190 移至 −170，先保留原造型，再切成第 2 個。',
+                { x: -190, costume: 0, steps: 0, movedOnly: false, switched: false },
+                [button('move', '只移動 10 點', s => ({ ...s, x: s.x + 10, steps: s.steps + 1, movedOnly: true })), button('costume', '移動 10 點並換造型', s => ({ ...s, x: s.x + 10, steps: s.steps + 1, costume: 1 - s.costume, switched: s.movedOnly }))],
+                motionResult, s => ({ theme: 'grass', sprites: [sprite(s.costume ? '🐕‍🦺' : '🐕', stageX(s.x), 60)] }), s => s.switched && s.costume === 1 && s.steps === 2 && s.x === -170),
+            task('設定迴轉方式', '先按「自由旋轉」觀察小狗面向 −90° 時的翻轉，再改為「左右」，觀察保持直立。', '曾觀察自由旋轉，最後使用左右迴轉，角色朝左且沒有倒立。',
+                { mode: '待選擇', sawFree: false }, [button('free', '自由旋轉', s => ({ ...s, mode: '自由旋轉', sawFree: true })), button('left-right', '左右迴轉', s => ({ ...s, mode: '左右' }))],
+                s => [['面向', '−90°'], ['旋轉方式', s.mode], ['畫面', s.mode === '自由旋轉' ? '翻轉' : s.mode === '左右' ? '保持直立' : '等待設定']],
+                s => ({ theme: 'grass', sprites: [sprite('🐕', 50, 60, { rotate: s.mode === '自由旋轉' ? 180 : 0, flip: s.mode === '左右' })] }), s => s.sawFree && s.mode === '左右'),
+            task('複製角色與起點', '先按「複製小狗」，讓兩隻重疊；再調新角色 y 到 30，使牠們分開。', '兩個角色保持相同 x = −190，y 分別為 −70、30，維持 1 秒。',
+                { copied: false, y: -70 }, [button('copy', '複製小狗', s => ({ ...s, copied: true, y: -70 })), {...range('y', '新小狗起點 y', -70, 90, 20), update: (s, y) => s.copied ? { ...s, y } : s}],
+                s => [['角色數量', s.copied ? 2 : 1], ['原角色 y', -70], ['新角色 y', s.copied ? s.y : '—']], twoRoleScene('🐕', 'grass'), s => s.copied && s.y === 30, 1000)
+        ],
+        2: [
+            task('讓多匹馬排隊起跑', '複製兩匹馬後，分別設定第 2 匹 y = 60、第 3 匹 y = −60，讓三匹馬共用 x 起點。', '三匹馬在 x = −200、y = 0／60／−60 的三條跑道上。',
+                { copies: 0, y2: 0, y3: 0 }, [button('copy', '複製一匹馬', s => ({ ...s, copies: Math.min(2, s.copies + 1) })), range('y2', '第 2 匹 y', -80, 80, 20), range('y3', '第 3 匹 y', -80, 80, 20)],
+                s => [['角色數', s.copies + 1], ['共同 x', -200], ['第 2 匹 y', s.y2], ['第 3 匹 y', s.y3]],
+                s => ({ theme: 'track', finish: true, sprites: [sprite('🐎', stageX(-200), stageY(0)), ...(s.copies >= 1 ? [sprite('🐎', stageX(-200), stageY(s.y2))] : []), ...(s.copies >= 2 ? [sprite('🐎', stageX(-200), stageY(s.y3))] : [])] }), s => s.copies === 2 && s.y2 === 60 && s.y3 === -60),
+            task('停止全部程式', '讓 A 馬前進到終點後，再按 B 馬前進，觀察「停止全部」是否阻止 B 移動。', 'A 到達 x = 220，B 仍停在 180，顯示停止後的操作被阻止。',
+                { a: 190, b: 180, stopped: false, blocked: false },
+                [button('a', 'A 馬前進 10 點', s => s.stopped ? s : { ...s, a: Math.min(220, s.a + 10), stopped: s.a + 10 >= 220 }), button('b', 'B 馬前進 10 點', s => s.stopped ? { ...s, blocked: true } : { ...s, b: Math.min(220, s.b + 10), stopped: s.b + 10 >= 220 })],
+                s => [['A 馬 x', s.a], ['B 馬 x', s.b], ['程式', s.stopped ? '停止全部' : '進行中'], ['後續移動', s.blocked ? '已阻止' : '—']],
+                s => ({ theme: 'track', finish: true, sprites: [sprite('🐎', stageX(s.a), 33, { label: 'A' }), sprite('🐎', stageX(s.b), 70, { label: 'B' })] }), s => s.a === 220 && s.b === 180 && s.blocked)
+        ],
+        3: [
+            task('逐輪右轉特定角度', '讓魚面朝 90° 開始，每次按右轉 30°，觀察方向逐步改變。', '右轉三次，累計 90°，魚面朝 180°（下方）。',
+                { direction: 90, turns: 0 }, [button('turn', '右轉 30°', s => s.turns >= 3 ? s : { direction: s.direction + 30, turns: s.turns + 1 })],
+                s => [['右轉次數', s.turns], ['累計轉角', s.turns * 30 + '°'], ['面朝方向', s.direction + '°']], s => ({ theme: 'water', sprites: [sprite('🐟', 50, 50, { rotate: s.direction - 90 })] }), s => s.turns === 3 && s.direction === 180),
+            task('隨機等待的範圍', '把最小值設定 1 秒、最大值設定 3 秒，連續取樣三次，觀察每輪等待可能不同。', '在 1～3 秒範圍內完成三次取樣；結果相同也可能是正常的隨機結果。',
+                { min: 2, max: 5, samples: [] },
+                [{...range('min', '最短等待（秒）', 1, 2), update: (s, min) => ({ ...s, min, samples: [] })}, {...range('max', '最長等待（秒）', 3, 5), update: (s, max) => ({ ...s, max, samples: [] })}, button('sample', '取樣一次等待秒數', s => ({ ...s, samples: [...s.samples.slice(-2), randomInt(s.min, s.max)] }))],
+                s => [['取樣範圍', `${s.min}～${s.max} 秒`], ['最近三次', s.samples.join('、') || '尚未取樣']], s => ({ theme: 'water', sprites: [sprite('🐠', 50, 50, { label: s.samples.length ? `等待 ${s.samples.at(-1)} 秒` : '待取樣' })] }), s => s.min === 1 && s.max === 3 && s.samples.length === 3)
+        ],
+        4: [
+            task('隨機定位目標', '設定 x 範圍 −80 到 80，再按「隨機定位」三次，觀察目標的位置紀錄。', '取樣三次，x 均在指定範圍；位置偶爾重複是正常的。',
+                { span: 40, samples: [] }, [{...range('span', 'x 最大絕對值', 40, 120, 40), update: (s, span) => ({ ...s, span, samples: [] })}, button('sample', '目標隨機定位', s => ({ ...s, samples: [...s.samples.slice(-2), randomInt(-s.span, s.span)] }))],
+                s => [['x 範圍', `−${s.span}～${s.span}`], ['位置紀錄', s.samples.join('、') || '—']], s => ({ theme: 'night', sprites: [sprite('👾', stageX(s.samples.at(-1) || 0), 48)] }), s => s.span === 80 && s.samples.length === 3),
+            task('超出畫面後重設位置', '讓子彈由 x = 200 每次增加 10；超過 220 後觀察隱藏與重設，再按「顯示」。', '先觸發 x > 220，子彈隱藏且 x 回到 0，再顯示。',
+                { x: 200, hidden: false, reset: false, shown: false }, [button('move', 'x 改變 10', s => s.hidden ? s : s.x + 10 > 220 ? { ...s, x: 0, hidden: true, reset: true } : { ...s, x: s.x + 10 }), button('show', '顯示子彈', s => s.hidden ? { ...s, hidden: false, shown: true } : s)],
+                s => [['x', s.x], ['顯示狀態', s.hidden ? '隱藏' : '顯示'], ['超出後重設', s.reset ? '已觸發' : '未觸發']], s => ({ theme: 'night', sprites: s.hidden ? [] : [sprite('●', stageX(s.x), 50)] }), s => s.reset && s.shown && !s.hidden && s.x === 0)
+        ],
+        5: [
+            task('分身產生後執行初始化', '選擇分身的 y 隨機範圍為 −80 到 80，再建立三個分身，觀察各自的高度。', '三個分身都經過「當分身產生」的定位步驟，y 介於 −80 與 80。',
+                { span: 40, positions: [] }, [{...range('span', '隨機高度的範圍', 40, 120, 40), update: (s, span) => ({ ...s, span, positions: [] })}, button('born', '建立分身並初始化', s => s.positions.length >= 3 ? s : { ...s, positions: [...s.positions, randomInt(-s.span, s.span)] })],
+                s => [['分身數', s.positions.length], ['各分身 y', s.positions.join('、') || '—']], s => ({ theme: 'ice', sprites: [sprite('🐧', 10, 50, { label: '原角色' }), ...s.positions.map((y,i) => sprite('🐧', 30 + i * 22, stageY(y)))] }), s => s.span === 80 && s.positions.length === 3),
+            task('重複直到碰到滑鼠', '分身從 x = −30 開始，每次前進 10 點，滑鼠固定在 0；按三次觀察何時刪除分身。', '前兩輪分身保留，第三輪碰到鼠標後分身刪除，原角色仍在。',
+                { x: -30, alive: true, steps: 0 }, [button('step', '分身移動 10 點', s => s.alive ? { x: s.x + 10, alive: s.x + 10 !== 0, steps: s.steps + 1 } : s)],
+                s => [['分身 x', s.x], ['移動輪數', s.steps], ['分身', s.alive ? '存在' : '刪除'], ['原角色', '保留']], s => ({ theme: 'ice', sprites: [sprite('🐧', 15, 65, { label: '原角色' }), sprite('↖', 50, 55), ...(s.alive ? [sprite('🐧', 50 + s.x, 55)] : [])] }), s => !s.alive && s.steps === 3),
+            task('觀察分身數量上限', '在縮小畫面的計數模型中，把已有分身調到 299，再連按兩次「建立分身」。', '第 1 次增加至 300，第 2 次不再建立；顯示 Scratch 教材中的 300 分身上限。',
+                { existing: 295, count: 295, accepted: 0, rejected: 0 }, [{...range('existing', '假設已有分身', 295, 299), update: (s, existing) => ({ existing, count: existing, accepted: 0, rejected: 0 })}, button('create', '建立一個分身', s => s.count >= 300 ? { ...s, rejected: s.rejected + 1 } : { ...s, count: s.count + 1, accepted: s.accepted + 1 })],
+                s => [['已有分身', s.count], ['成功建立次數', s.accepted], ['超限拒絕次數', s.rejected]], s => ({ theme: 'ice', sprites: [sprite('🐧', 35, 50), sprite('🐧', 50, 50, { label: `${s.count} 個分身（計數模型）` }), sprite('🐧', 65, 50)] }), s => s.existing === 299 && s.count === 300 && s.accepted === 1 && s.rejected >= 1)
+        ],
+        6: [
+            task('複製程式模組', '先將動物 A 的「移動 5 點」模組複製給 B、C，再按執行。', '三隻動物都具有相同的模組，從 x = −200 移到 −195。',
+                { copies: [true,false,false], positions: [-200,-200,-200], ran: false }, [button('copy-b', '複製模組給 B', s => ({ ...s, copies: [true,true,s.copies[2]] })), button('copy-c', '複製模組給 C', s => ({ ...s, copies: [true,s.copies[1],true] })), button('run', '執行一輪模組', s => ({ ...s, positions: s.positions.map((x,i) => x + (s.copies[i] ? 5 : 0)), ran: true }))],
+                s => [['具備模組', s.copies.filter(Boolean).length], ['A／B／C 的 x', s.positions.join('／')]], s => ({ theme: 'track', sprites: animals.map((icon,i) => sprite(icon, stageX(s.positions[i]), 25 + i * 25, { label: s.copies[i] ? '有模組' : '無模組' })) }), s => s.ran && s.copies.every(Boolean) && s.positions.every(x => x === -195)),
+            task('事件啟動與歸零', '先按綠旗把前一輪名次歸零，再按「空白鍵事件」，最後讓動物抵達。', '舊名次 2 歸零，事件啟動後新名次變成 1。',
+                { rank: 2, started: false, reset: false },
+                [button('flag', '綠旗：名次設為 0', s => ({ rank: 0, started: false, reset: true })), button('space', '空白鍵事件：開始', s => s.reset ? { ...s, started: true } : s), button('arrive', '動物抵達終點', s => s.started ? { ...s, rank: s.rank + 1 } : s)],
+                s => [['名次變數', s.rank], ['已初始化', s.reset ? '是' : '否'], ['空白鍵事件', s.started ? '已啟動' : '未啟動']], s => ({ theme: 'track', finish: true, sprites: [sprite('🐘', s.started && s.rank > 0 ? 88 : 12, 50)] }), s => s.reset && s.started && s.rank === 1)
+        ],
+        7: [
+            task('定位到滑鼠再投放飼料', '把鼠標的 x 位置調成 −60、y 位置調成 40，再按「投放」。', '飼料定位到（−60, 40），而非固定在原點。',
+                { x: 0, y: 0, food: null },
+                [range('x', '鼠標 x', -100, 100, 20), range('y', '鼠標 y', 0, 100, 20), button('drop', '滑鼠點擊：投放', s => ({ ...s, food: [s.x,s.y] }))],
+                s => [['鼠標', `(${s.x}, ${s.y})`], ['飼料座標', s.food ? `(${s.food.join(', ')})` : '未投放']], s => ({ theme: 'water', sprites: [sprite('↖', stageX(s.x), stageY(s.y)), ...(s.food ? [sprite('🟤', stageX(s.food[0]), stageY(s.food[1]), {scale: .6})] : [])] }), s => s.x === -60 && s.y === 40 && s.food?.[0] === -60 && s.food?.[1] === 40),
+            task('分身與隨機魚種', '把造型上限定成 4，建立三個分身，觀察每隻魚隨機取得的造型。', '存在三個魚分身，造型編號在 1～4，重複造型也算合理。',
+                { max: 2, styles: [] }, [{...range('max', '可選造型數', 2, 4), update: (s, max) => ({ ...s, max, styles: [] })}, button('clone', '建立魚分身並取隨機造型', s => s.styles.length >= 3 ? s : { ...s, styles: [...s.styles, randomInt(1,s.max)] })],
+                s => [['魚分身數', s.styles.length], ['每隻魚的造型編號', s.styles.join('、') || '—']], s => ({ theme: 'water', sprites: s.styles.map((style,i) => sprite(['🐟','🐠','🐡','🐙'][style-1], 20 + 30 * i, 50)) }), s => s.max === 4 && s.styles.length === 3)
+        ],
+        8: [
+            task('準心跟隨鼠標與發射造型', '調整鼠標到 x = 60 並按「按下滑鼠」，再按「放開滑鼠」，觀察準心造型。', '準心位於 60，曾切換發射造型，放開後回到瞄準造型。',
+                { mouse: 10, pressed: false, fired: false }, [range('mouse', '鼠標位置', 0, 100, 5), button('press', '按下滑鼠', s => ({ ...s, pressed: true, fired: s.fired || s.mouse === 60 })), button('release', '放開滑鼠', s => ({ ...s, pressed: false }))],
+                s => [['鼠標位置', s.mouse], ['準心位置', s.mouse], ['造型', s.pressed ? '發射' : '瞄準']], s => ({ theme: 'night', sprites: [sprite(s.pressed ? '✸' : '＋', s.mouse, 50)] }), s => s.mouse === 60 && s.fired && !s.pressed),
+            task('移動目標退出再返回', '先連按兩次「x 改變 5」，使目標超出 220，觀察隱藏及 x = −220，最後按「顯示」。', '角色從 x = 215 移到 220，下一輪重設為 −220，並再次顯示。',
+                { x: 215, hidden: false, reset: false, shown: false }, [button('move', 'x 改變 5 點', s => s.hidden ? s : s.x + 5 > 220 ? { ...s, x: -220, hidden: true, reset: true } : { ...s, x: s.x + 5 }), button('show', '等待後顯示', s => s.hidden ? { ...s, hidden: false, shown: true } : s)],
+                s => [['x 座標', s.x], ['目標', s.hidden ? '隱藏' : '顯示'], ['重設位置', s.reset ? '已重設' : '未重設']], s => ({ theme: 'night', sprites: s.hidden ? [] : [sprite('👾', stageX(s.x), 50)] }), s => s.reset && s.shown && s.x === -220 && !s.hidden)
+        ]
+    };
+    for (const [unit, extra] of Object.entries(addedTasks)) tasks[unit].push(...extra);
+
     function element(tag, className, text) {
         const node = document.createElement(tag);
         if (className) node.className = className;
@@ -155,6 +240,7 @@
         let state, done, timer;
         const card = element('article', 'scratch-task');
         card.dataset.task = String(index + 1);
+        card.tabIndex = -1;
         const header = element('div', 'scratch-task-header');
         const status = element('span', 'scratch-task-status');
         status.setAttribute('role', 'status');
@@ -201,7 +287,8 @@
         function apply(event, next) {
             // Only genuine input can initiate a completion check. Rendering, resets,
             // scripted events and selecting units never run the check.
-            if (!event.isTrusted || JSON.stringify(next) === JSON.stringify(state)) return;
+            if (!event.isTrusted) return;
+            if (JSON.stringify(next) === JSON.stringify(state)) { paint(); return; }
             state = next;
             paint();
             if (done) return;
@@ -268,9 +355,28 @@
         const title = element('div', 'scratch-lab-title');
         const count = element('span', 'scratch-lab-count');
         title.append(element('h3', '', '動手操作'), count);
+        const jumps = element('nav', 'scratch-task-jumps');
+        jumps.setAttribute('aria-label', '選擇操作任務');
         const list = element('div', 'scratch-task-list');
-        container.replaceChildren(title, element('p', 'scratch-lab-note', '兩個任務都可以直接操作。調整元件，觀察舞台與數值；符合完成條件後會即時打勾。'), list);
-        const updateCount = () => { count.textContent = `${list.querySelectorAll('[data-state="done"]').length} / ${definitions.length} 完成`; };
+        container.replaceChildren(title, element('p', 'scratch-lab-note', '自由選擇任務，親手調整元件，觀察舞台與數值；達標後即時打勾。'), jumps, list);
+        const jumpButtons = definitions.map((definition, index) => {
+            const choice = element('button', 'scratch-task-jump', `${index + 1}. ${definition.title}`);
+            choice.type = 'button';
+            choice.addEventListener('click', () => {
+                const card = list.children[index];
+                if (card) { card.focus({ preventScroll: true }); card.scrollIntoView({ block: 'start' }); }
+            });
+            jumps.append(choice);
+            return choice;
+        });
+        const updateCount = () => {
+            count.textContent = `${list.querySelectorAll('[data-state="done"]').length} / ${definitions.length} 完成`;
+            jumpButtons.forEach((choice, index) => {
+                const done = list.children[index]?.dataset.state === 'done';
+                choice.dataset.done = String(done);
+                choice.textContent = `${done ? '✓ ' : ''}${index + 1}. ${definitions[index].title}`;
+            });
+        };
         const cleanup = definitions.map((definition, index) => mountTask(list, definition, index, updateCount));
         updateCount();
         return () => {
