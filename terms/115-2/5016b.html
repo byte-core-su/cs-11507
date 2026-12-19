@@ -85,6 +85,9 @@
     <script src="../../shared/learner-profile.js"></script>
     <script src="../../shared/site-shell.js" defer></script>
     <script type="module" src="../../shared/quiz-security.js"></script>
+    <link rel="stylesheet" href="../../shared/5016b-lab.css">
+    <script src="../../shared/5016b-lab-data.js"></script>
+    <script src="../../shared/5016b-lab.js"></script>
 </head>
 <body class="text-gray-800">
 
@@ -341,6 +344,7 @@
                 </div>
 
                 <!-- 動態載入特製虛擬碼預覽區塊 -->
+                <div id="detail-practical-lab"></div>
                 <div id="detail-demo-container" class="border-t border-slate-700 bg-slate-950 p-6 md:p-8 space-y-12">
                     <!-- JS 動態載入 (包含拼圖區塊與程式碼) -->
                 </div>
@@ -1494,7 +1498,9 @@
         }
 
         // --- 頁面開啟與關閉邏輯 ---
+        let disposePracticalLab = () => {};
         function openCourseDetail(unitId) {
+            disposePracticalLab();
             if (window.LearnerProfile && window.SCHOOL_APP) {
                 const storageKey = window.SCHOOL_APP.storageKeys.elevatorUnits;
                 const opened = window.LearnerProfile.readStudentTermStorage(storageKey, {});
@@ -1562,6 +1568,7 @@
             
             demoContainer.innerHTML = puzzleCode + finalDemoHTML;
             
+            disposePracticalLab = window.ElevatorLab.mount(document.getElementById("detail-practical-lab"), "115-2", Number(unitId));
             // 重新載入 Icons
             lucide.createIcons();
             
@@ -1570,6 +1577,8 @@
         }
 
         function closeCourseDetail() {
+            disposePracticalLab();
+            disposePracticalLab = () => {};
             closeMusicSupplement();
             document.getElementById('detail-view').classList.add('hidden');
             document.getElementById('about').classList.remove('hidden');
